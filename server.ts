@@ -87,7 +87,7 @@ register(
 );
 register(
   "muse_usage",
-  "Weekly usage, extra tokens and reset date. Without refresh, only a cache older than 5 minutes is refreshed.",
+  "Weekly usage, extra tokens and exact reset time. Without refresh, only a cache older than 5 minutes is refreshed.",
   { account, refresh },
   usageReport,
 );

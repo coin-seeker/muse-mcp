@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { errors, type Page } from "playwright";
 import { accountCache, isRemovableAccount, listAccounts, resolveAccount } from "./accounts.ts";
 import { evaluateAccountQuota, routingConfig, selectMuseAccount } from "./account-routing.ts";
 import {
@@ -11,7 +10,8 @@ import {
   withChrome,
 } from "./browser.ts";
 import { ensureLoggedIn } from "./muse-driver.ts";
-import { MuseError, redactSecrets } from "./result.ts";
+import { MuseError } from "./result.ts";
+import { fetchAccountUsage } from "./usage-action.ts";
 import { olderThanTtl, usageExpired } from "./usage-ttl.ts";
 
 const pct = z.number().min(0).max(100).nullable();
@@ -23,101 +23,13 @@ export const usageCache = accountCache(
     weeklyResetsAt: z.string().nullable(),
     extraTokensPct: pct,
     extraTokensRemaining: z.number().nullable(),
+    quotaStatus: z.string().optional(),
+    topupTotal: z.number().optional(),
     checkedAt: z.string(),
-    rawText: z.array(z.string()),
+    // Legacy DOM text; kept optional so caches written by older versions still parse.
+    rawText: z.array(z.string()).optional(),
   }),
 );
-function resetDate(text: string, now: Date) {
-  const ko = /(\d+)월\s*(\d+)일에 주간 한도가 재설정/.exec(text);
-  const en = /resets on ([A-Za-z]+)\s+(\d+)/i.exec(text);
-  const month = ko ? Number(ko[1]) : new Date(`${en?.[1]} 1, 2020`).getMonth() + 1;
-  const day = Number(ko?.[2] ?? en?.[2]);
-  const year =
-    now.getFullYear() +
-    Number(
-      new Date(now.getFullYear(), month - 1, day) <
-        new Date(now.getFullYear(), now.getMonth(), now.getDate()),
-    );
-  const date = new Date(year, month - 1, day);
-  if (date.getMonth() + 1 !== month || date.getDate() !== day) return null;
-  return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-}
-const units: Record<string, number> = {
-  만: 1e4,
-  억: 1e8,
-  조: 1e12,
-  K: 1e3,
-  M: 1e6,
-  B: 1e9,
-  T: 1e12,
-};
-type Dialog = {
-  readonly tierLabel: string | null;
-  readonly weeklyPct: number | null;
-  readonly extraLabel: string | null;
-  readonly extraPct: number | null;
-  readonly text: string;
-  readonly now?: Date;
-};
-export function parseUsageDialogText({
-  tierLabel,
-  weeklyPct,
-  extraPct,
-  text,
-  now = new Date(),
-}: Dialog) {
-  const match =
-    /토큰\s*([\d.,]+)\s*(만|억|조)?개 남음/.exec(text) ??
-    /([\d.,]+)\s*([KMBT])?\s*tokens left/i.exec(text);
-  const remaining =
-    Number(match?.[1]?.replaceAll(",", "")) * (units[match?.[2]?.toUpperCase() ?? ""] ?? 1);
-  const rawText = text
-    .split("\n")
-    .filter((s) => !s.includes("@"))
-    .map((s) => redactSecrets(s.trim()))
-    .filter((s) => /주간 한도|resets on|토큰|tokens|%/i.test(s));
-  return {
-    tierName: tierLabel,
-    weeklyPct,
-    weeklyResetsAt: resetDate(text, now),
-    extraTokensPct: extraPct,
-    extraTokensRemaining: Number.isFinite(remaining) ? Math.round(remaining) : null,
-    rawText,
-  };
-}
-export async function scrapeAccountUsage(page: Page) {
-  const bars = page.getByRole("dialog").getByRole("progressbar");
-  await page.keyboard.press("Meta+,");
-  try {
-    try {
-      await bars.nth(1).waitFor({ timeout: 3000 });
-    } catch (error) {
-      if (!(error instanceof errors.TimeoutError)) throw error;
-      await page.getByRole("button", { name: /^(설정|Settings)$/i }).click();
-      await page.getByRole("menuitem", { name: /^(설정|Settings)/i }).click();
-      await bars.nth(1).waitFor();
-    }
-    const data = await bars.evaluateAll(([weekly, extra]) => {
-      if (!weekly || !extra) return null;
-      let parent = weekly.parentElement;
-      while (parent && !parent.contains(extra)) parent = parent.parentElement;
-      const value = (el: Element) =>
-        el.hasAttribute("aria-valuenow") ? Number(el.getAttribute("aria-valuenow")) : null;
-      return {
-        tierLabel: weekly.getAttribute("aria-label"),
-        weeklyPct: value(weekly),
-        extraLabel: extra.getAttribute("aria-label"),
-        extraPct: value(extra),
-        text: parent?.innerText ?? "",
-      };
-    });
-    if (!data || !/(추가 토큰|Additional tokens)/i.test(data.extraLabel ?? ""))
-      throw new MuseError("selector_not_found", "Missing usage bars");
-    return parseUsageDialogText(data);
-  } finally {
-    await page.keyboard.press("Escape");
-  }
-}
 async function refreshOne(account: string, usage: boolean) {
   if ((await chromeStatus(account)).loginWindowOpen) return;
   return withChrome(account, async () => {
@@ -128,8 +40,9 @@ async function refreshOne(account: string, usage: boolean) {
     if (!page.url().startsWith(`${origin}/`))
       await page.goto(origin, { waitUntil: "domcontentloaded" });
     await ensureLoggedIn(page, page.context());
-    const values = await scrapeAccountUsage(page);
-    await usageCache.save(account, { ...values, checkedAt: new Date().toISOString() });
+    const values = await fetchAccountUsage(page);
+    // `rawText: []` keeps the shared cache readable by older servers that still require it.
+    await usageCache.save(account, { ...values, rawText: [], checkedAt: new Date().toISOString() });
   });
 }
 const inflightAll = new Map<string, Promise<Map<string, string>>>();
@@ -237,6 +150,8 @@ export async function usageReport(options: Options) {
         weeklyResetsAt: usage?.weeklyResetsAt ?? null,
         extraTokensPct: usage?.extraTokensPct ?? null,
         extraTokensRemaining: usage?.extraTokensRemaining ?? null,
+        topupTotal: usage?.topupTotal ?? null,
+        quotaStatus: usage?.quotaStatus ?? null,
         checkedAt: usage?.checkedAt ?? checkedAt,
         blocked,
         blockedScope,

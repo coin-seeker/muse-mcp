@@ -159,7 +159,7 @@ node scripts/call.ts muse_login '{"account":"main"}'
 | `muse_login` | `account, timeoutSec?` | Operator only. Register a new name if needed and open the sign-in window. |
 | `muse_logout` | `account` | Operator only. Sign out of the specified account. |
 | `muse_remove_account` | `account` | Operator only. Delete an extra account's registration and Chrome profile, never `main` or `sub`. |
-| `muse_usage` | `account?, refresh?` | Show weekly usage, extra tokens, and reset dates. By default, refresh stale data after five minutes. |
+| `muse_usage` | `account?, refresh?` | Show weekly usage, extra tokens, and the exact reset time. By default, refresh stale data after five minutes. |
 | `muse_generate` | `name, prompt, outputKind, referenceFiles?, account?, wait?` | Start a side chat and return the job ID, thread ID, account, and status. |
 | `muse_list_threads` | `account?, query?, limit?, includeActivity?` | Search chats with activity by default. Limit: 1 to 50, default 30. |
 | `muse_adopt_thread` | `account?, threadId, name?, outputKind?` | Track an existing chat or reuse its job ID. Defaults to `both`. |
@@ -168,6 +168,8 @@ node scripts/call.ts muse_login '{"account":"main"}'
 | `muse_pull` | `jobId?, account?, threadId?, mediaNames?, kind?, destDir?` | Download originals from a job or chat and return metadata and hashes. |
 | `muse_list_thread_media` | `account?, threadId?, limit?` | List media names and types, defaulting to the `main` chat. |
 | `muse_close` | `account?` | Close dedicated Chrome and its idle monitor for one account or all accounts. |
+
+Usage comes from the Server Action response Muse loads when its settings dialog opens, not from on-screen text, so it works in any UI language. A changed response shape fails with `usage_parse_failed` instead of returning empty values. `weeklyResetsAt` is an exact ISO 8601 timestamp. `extraTokensRemaining` and `topupTotal` use Muse's raw top-up unit; the Muse UI shows 25 times this number. `quotaStatus` is Muse's quota state, for example `SUFFICIENT`.
 
 ### Asynchronous workflow
 
