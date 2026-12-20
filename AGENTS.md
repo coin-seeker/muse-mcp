@@ -6,4 +6,5 @@
 - `*.metaaivm.com` 등 내부 API 를 직접 호출하지 않고 Muse 화면(`https://muse.ai`)에서만 조작한다.
 - 런타임 기본값(`src/config.ts`)은 opencode-dashboard 허브 연동이 의존하므로 바꿀 때 README 두 언어와 허브 문서를 함께 갱신한다.
 - 문서는 `README.md`(영어, 기본)·`README.ko.md`(한국어)·`docs/llm-install.md`(에이전트 설치 절차)를 같은 변경에서 함께 맞춘다.
+- 공개 저장소이므로 `server.ts`의 MCP 도구 description은 영어로 작성한다(Muse 한국어 UI 라벨 매처·테스트 픽스처는 예외).
 - 완료 게이트: `bun run gate`(typecheck → test) 통과 + `node scripts/call.ts muse_accounts '{"refresh":false,"includeUsage":false}'` 스모크.

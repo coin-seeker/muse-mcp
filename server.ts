@@ -63,31 +63,31 @@ const generation = {
 };
 register(
   "muse_accounts",
-  "계정 로그인 상태와 추천 계정. refresh로 갱신합니다.",
+  "Account sign-in status and the recommended account. Pass refresh to update.",
   { account, refresh, includeUsage: z.boolean().optional() },
   accountReport,
 );
 register(
   "muse_login",
-  "운영자 전용 로그인 창을 열고 직접 로그인 완료를 기다립니다.",
+  "Operator only. Opens a visible sign-in window and waits for the human to finish signing in.",
   { account: accountName, timeoutSec: z.number().int().min(30).max(290).default(240) },
   (input, signal) => runLogin(input.account, input.timeoutSec, signal),
 );
 register(
   "muse_logout",
-  "운영자 전용. 지정한 Muse 계정에서 로그아웃합니다.",
+  "Operator only. Signs out of the given Muse account.",
   { account: accountName },
   (input) => runLogout(input.account),
 );
 register(
   "muse_remove_account",
-  "운영자 전용. 추가 계정의 등록과 전용 Chrome 프로필을 삭제합니다.",
+  "Operator only. Removes an added account's registration and its dedicated Chrome profile.",
   { account: accountName },
   (input) => runRemoveAccount(input.account),
 );
 register(
   "muse_usage",
-  "주간 사용률, 추가 토큰, 리셋일을 조회합니다. refresh 생략 시 5분 지난 캐시만 갱신합니다.",
+  "Weekly usage, extra tokens and reset date. Without refresh, only a cache older than 5 minutes is refreshed.",
   { account, refresh },
   usageReport,
 );
@@ -135,7 +135,7 @@ async function submit(input: Submission) {
 }
 export const generate = register(
   "muse_generate",
-  "새 사이드 채팅에 생성 요청을 제출합니다. muse_check로 확인하세요.",
+  "Submits a generation request in a new side chat. Poll with muse_check.",
   { ...generation, name: z.string().min(1), outputKind, account },
   async (input) => {
     checkWait(input.wait);
@@ -162,7 +162,7 @@ export const generate = register(
 );
 export const iterate = register(
   "muse_iterate",
-  "동일한 계정과 채팅에서 다음 수정을 제출합니다.",
+  "Submits the next revision in the same account and chat.",
   { ...generation, jobId, outputKind: outputKind.optional() },
   async (input) => {
     checkWait(input.wait);
@@ -180,7 +180,7 @@ export const iterate = register(
 );
 register(
   "muse_check",
-  "생성 상태와 새 미디어를 최대 180초 기다립니다.",
+  "Waits up to 180 seconds for generation status and new media.",
   {
     jobId,
     waitSec: z.number().int().min(0).max(180).default(0),
@@ -188,11 +188,11 @@ register(
   },
   checkJob,
 );
-register("muse_list_threads", "채팅 목록과 활동을 조회합니다.", listInput.shape, listThreads);
-register("muse_adopt_thread", "기존 채팅을 작업으로 추적합니다.", adoptInput.shape, adoptThread);
+register("muse_list_threads", "Lists chats and their activity.", listInput.shape, listThreads);
+register("muse_adopt_thread", "Tracks an existing chat as a job.", adoptInput.shape, adoptThread);
 register(
   "muse_list_thread_media",
-  "대화의 미디어 목록을 조회합니다.",
+  "Lists media in a chat.",
   { ...request, limit: z.number().int().positive().optional() },
   async (input) => {
     const account = resolveAccount(input.account);
@@ -205,7 +205,7 @@ register(
 );
 register(
   "muse_pull",
-  "원본 미디어를 다운로드하고 메타데이터를 확인합니다.",
+  "Downloads original media and verifies its metadata.",
   {
     ...request,
     jobId: jobId.optional(),
@@ -239,7 +239,7 @@ register(
     });
   },
 );
-register("muse_close", "전용 Chrome과 유휴 감시를 종료합니다.", { account }, async (input) => {
+register("muse_close", "Closes the dedicated Chrome and its idle watcher.", { account }, async (input) => {
   const names = input.account ? [resolveAccount(input.account)] : listAccounts();
   await Promise.all(names.map((name) => withChrome(name, () => closeChrome(name))));
   return { closed: true, accounts: names };
