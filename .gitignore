@@ -1,0 +1,18 @@
+node_modules/
+.omo/
+dist/
+build/
+out/
+.env*
+!.env.example
+*.log
+logs/
+.playwright-mcp/
+test-results/
+playwright-report/
+# Login sessions live outside the repo (~/.cache/muse-mcp); never commit a stray profile either.
+chrome-profile*/
+.chrome-profile/
+screenshots/
+evidence/
+.DS_Store

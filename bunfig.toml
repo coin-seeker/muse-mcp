@@ -1,0 +1,8 @@
+# Runtime stays Node 24; only install/check/test use bun.
+env = false
+
+[install]
+linker = "isolated"
+globalStore = true
+# 7 days: supply-chain release-age window.
+minimumReleaseAge = 604800
