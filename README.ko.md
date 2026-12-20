@@ -169,7 +169,7 @@ Chrome 창이 열리면 `https://muse.ai`에서 **직접 로그인하세요**. �
 | `muse_list_thread_media` | `account?, threadId?, limit?` | 미디어 이름과 유형을 조회합니다. 대화를 생략하면 `main`을 조회합니다. |
 | `muse_close` | `account?` | 지정한 계정 또는 모든 계정의 전용 Chrome과 유휴 상태 감시를 종료합니다. |
 
-사용량은 화면 문구가 아니라 Muse 설정 창을 열 때 받는 Server Action 응답에서 읽으므로 UI 언어와 관계없이 동작합니다. 응답 구조가 바뀌면 빈 값을 반환하지 않고 `usage_parse_failed` 오류를 냅니다. `weeklyResetsAt`은 정확한 ISO 8601 시각입니다. `extraTokensRemaining`과 `topupTotal`은 Muse 원본 추가 토큰 단위이며 Muse 화면에는 이 값의 25배가 표시됩니다. `quotaStatus`는 Muse의 할당량 상태입니다(예: `SUFFICIENT`).
+사용량은 화면 문구가 아니라 Muse 설정 창을 열 때 받는 Server Action 응답에서 읽으므로 UI 언어와 관계없이 동작합니다. 응답 구조가 바뀌면 빈 값을 반환하지 않고 `usage_parse_failed` 오류를 냅니다. `weeklyResetsAt`은 정확한 ISO 8601 시각입니다. `extraTokensRemaining`과 `topupTotal`은 Muse 화면에 표시되는 토큰 수로, 응답의 원본 `topupBalance`·`topupTotal`에 25를 곱한 값입니다. `quotaStatus`는 Muse의 할당량 상태입니다(예: `SUFFICIENT`).
 
 ### 비동기 작업 흐름
 

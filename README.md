@@ -169,7 +169,7 @@ node scripts/call.ts muse_login '{"account":"main"}'
 | `muse_list_thread_media` | `account?, threadId?, limit?` | List media names and types, defaulting to the `main` chat. |
 | `muse_close` | `account?` | Close dedicated Chrome and its idle monitor for one account or all accounts. |
 
-Usage comes from the Server Action response Muse loads when its settings dialog opens, not from on-screen text, so it works in any UI language. A changed response shape fails with `usage_parse_failed` instead of returning empty values. `weeklyResetsAt` is an exact ISO 8601 timestamp. `extraTokensRemaining` and `topupTotal` use Muse's raw top-up unit; the Muse UI shows 25 times this number. `quotaStatus` is Muse's quota state, for example `SUFFICIENT`.
+Usage comes from the Server Action response Muse loads when its settings dialog opens, not from on-screen text, so it works in any UI language. A changed response shape fails with `usage_parse_failed` instead of returning empty values. `weeklyResetsAt` is an exact ISO 8601 timestamp. `extraTokensRemaining` and `topupTotal` are token counts as shown in the Muse UI: the response's raw `topupBalance` and `topupTotal` multiplied by 25. `quotaStatus` is Muse's quota state, for example `SUFFICIENT`.
 
 ### Asynchronous workflow
 

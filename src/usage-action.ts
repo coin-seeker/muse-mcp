@@ -17,6 +17,9 @@ const subscription = z.object({
   topupTotal: z.number().int().min(0),
 });
 const rscLine = /^[0-9a-z]+:(\{.*)$/i;
+// The action reports top-up balance in a raw unit; Muse's own settings screen shows
+// 25 tokens per unit (e.g. 1,240,000,000 -> "310억"), so values are returned in UI tokens.
+const TOKENS_PER_TOPUP_UNIT = 25;
 
 function parseJson(text: string): unknown {
   try {
@@ -53,8 +56,8 @@ export function parseUsageActionResponse(body: string) {
       topupTotal > 0
         ? Math.min(100, Math.max(0, ((topupTotal - topupBalance) / topupTotal) * 100))
         : null,
-    extraTokensRemaining: topupBalance,
-    topupTotal,
+    extraTokensRemaining: topupBalance * TOKENS_PER_TOPUP_UNIT,
+    topupTotal: topupTotal * TOKENS_PER_TOPUP_UNIT,
   };
 }
 function isUsageAction(res: Response) {

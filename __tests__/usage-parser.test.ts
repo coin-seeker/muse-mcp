@@ -38,8 +38,8 @@ it("maps the subscription to exact usage values independent of UI language", () 
     weeklyResetsAt: "2026-12-23T22:20:09.000Z",
     quotaStatus: "SUFFICIENT",
     extraTokensPct: 0,
-    extraTokensRemaining: 1240000000,
-    topupTotal: 1240000000,
+    extraTokensRemaining: 31000000000,
+    topupTotal: 31000000000,
   });
 });
 
@@ -48,13 +48,15 @@ it("reports partial extra token use as a percentage of the top-up total", () => 
     rsc({ ...subscription, topupBalance: 300, topupTotal: 1000 }),
   );
   expect(usage.extraTokensPct).toBe(70);
-  expect(usage.extraTokensRemaining).toBe(300);
+  expect(usage.extraTokensRemaining).toBe(7500);
+  expect(usage.topupTotal).toBe(25000);
 });
 
 it("returns no extra token percentage when the account has no top-up", () => {
   const usage = parseUsageActionResponse(rsc({ ...subscription, topupBalance: 0, topupTotal: 0 }));
   expect(usage.extraTokensPct).toBeNull();
   expect(usage.extraTokensRemaining).toBe(0);
+  expect(usage.topupTotal).toBe(0);
 });
 
 const { resetsAt: _resetsAt, ...withoutReset } = subscription.usage;
